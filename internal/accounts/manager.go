@@ -38,6 +38,8 @@ type Settings struct {
 	AuthDir string
 	// Concurrency 是每个账号同时进行的上游请求数
 	Concurrency int
+	// RequireProxy 为 true 时没有可用代理的账号与访客会话被拒绝启动，避免用宿主 IP 直连上游
+	RequireProxy bool
 }
 
 // Manager 为每个账号运行初始化、失败恢复与 Cookie 轮换，并支持运行期增删
@@ -118,6 +120,12 @@ var chromeWaitInterval = guestReloadInterval
 func (m *Manager) launchGuest(previous *managed, firstDone func()) {
 	settings := m.Settings()
 	proxy, source := m.poolProxy(gemini.GuestID)
+	if settings.RequireProxy && strings.TrimSpace(proxy) == "" {
+		// 访客会话没有代理时同样不启动，避免暴露宿主 IP
+		logging.Warn(gemini.GuestID, "访客会话未启动", "原因", "REQUIRE_ACCOUNT_PROXY 已开启但无可用代理")
+		firstDone()
+		return
+	}
 	info := balancer.AccountInfo{Source: balancer.SourceGuest, Proxy: proxy, ProxySource: source}
 	if previous == nil {
 		m.pool.Register(gemini.GuestID, info, false)
@@ -256,6 +264,15 @@ func (m *Manager) launch(account auth.LoadedAccount, previous *managed, firstDon
 	m.accounts[account.ID] = entry
 	settings := m.settings
 	m.mu.Unlock()
+	if settings.RequireProxy && strings.TrimSpace(proxy) == "" {
+		// 宿主是机房 IP，账号无可用代理时直接停用，绝不回退成直连
+		err := errors.New("账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连")
+		m.handover(account.ID, nil, previous)
+		m.pool.MarkFailed(account.ID, err)
+		logging.Error(account.ID, "账号已停用", "原因", err.Error())
+		firstDone()
+		return
+	}
 	if account.Disabled {
 		firstDone()
 		return
@@ -640,6 +657,26 @@ func (m *Manager) SetProxy(accountID string, proxy string) error {
 	return m.restart(entry.account)
 }
 
+// SetTimezone 修改账号绑定的 IANA 时区并重新初始化账号，空值表示沿用本机时区
+func (m *Manager) SetTimezone(accountID string, timezone string) error {
+	timezone = strings.TrimSpace(timezone)
+	if timezone != "" {
+		if _, err := time.LoadLocation(timezone); err != nil {
+			return fmt.Errorf("时区 %q 无效: %w", timezone, err)
+		}
+	}
+	defer m.operate(accountID)()
+	entry, err := m.stop(accountID)
+	if err != nil {
+		return err
+	}
+	if err := entry.account.File.SetTimezone(timezone); err != nil {
+		return err
+	}
+	logging.Info(accountID, "账号时区已更新", "时区", cmp.Or(timezone, "本机"))
+	return m.restart(entry.account)
+}
+
 // TemporaryClient 以停用账号当前的认证状态新建并初始化一个不进入账号池的客户端，账号保持停用
 func (m *Manager) TemporaryClient(ctx context.Context, accountID string) (*gemini.Client, error) {
 	m.mu.Lock()
@@ -877,12 +914,12 @@ func (m *Manager) DiscoverBrowser(ctx context.Context, address string, proxy str
 }
 
 // ImportCookie 从 Cookie Header、浏览器导出的 JSON 或 Netscape cookies.txt 导入账号并启动
-func (m *Manager) ImportCookie(ctx context.Context, cookies string, id string, proxy string, authUser int) (string, error) {
+func (m *Manager) ImportCookie(ctx context.Context, cookies string, id string, proxy string, authUser int, timezone string, chrome int) (string, error) {
 	resolvedProxy, err := m.ResolveProxy(proxy)
 	if err != nil {
 		return "", err
 	}
-	path, _, err := chromeauth.ImportCookies(ctx, chromeauth.CookieImportOptions{Cookies: cookies, ID: id, Output: m.Settings().AuthDir, Proxy: resolvedProxy, RequestProxy: m.importProxy(), AuthUser: authUser})
+	path, _, err := chromeauth.ImportCookies(ctx, chromeauth.CookieImportOptions{Cookies: cookies, ID: id, Output: m.Settings().AuthDir, Proxy: resolvedProxy, RequestProxy: m.importProxy(), AuthUser: authUser, Timezone: strings.TrimSpace(timezone), Chrome: chrome})
 	if err != nil {
 		return "", err
 	}
@@ -909,6 +946,21 @@ func (m *Manager) UpdateAccountCookie(ctx context.Context, id string, expectedEm
 		previousFile.Detach()
 	}
 	return m.addFile(path)
+}
+
+// ExportState 返回账号当前认证状态的 JSON 编码，管理端据此向本地浏览器回填最新会话
+func (m *Manager) ExportState(accountID string) ([]byte, error) {
+	m.mu.Lock()
+	entry := m.accounts[accountID]
+	m.mu.Unlock()
+	if entry == nil || entry.account.File == nil {
+		return nil, fmt.Errorf("账号不存在")
+	}
+	data, err := entry.account.File.JSON()
+	if err != nil {
+		return nil, fmt.Errorf("导出认证状态: %w", err)
+	}
+	return data, nil
 }
 
 // ImportState 校验 setup --remote 上传的认证状态，写入认证目录后新增或更新账号

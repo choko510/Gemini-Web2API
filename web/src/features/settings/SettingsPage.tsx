@@ -354,7 +354,12 @@ export function SettingsPage() {
   const config = useConfig()
   const accounts = useAccounts().data?.accounts ?? []
   const accountLabel = useAccountLabel()
-  const catalog = (useModels().data?.models ?? []).map((model) => model.id)
+  const models = useModels().data?.models ?? []
+  const catalog = models.map((model) => model.id)
+  const mappingCatalog = models.flatMap((model) => [
+    model.id,
+    ...(model.alias_of ? [] : model.thinking_levels.map((level) => `${model.id}(${level})`)),
+  ])
   const [edited, setEdited] = useState<ServiceConfig | null>(null)
   const [password, setPassword] = useState('')
   const [browsing, setBrowsing] = useState<{ start: string; replace: (path: string) => void }>()
@@ -496,7 +501,11 @@ export function SettingsPage() {
       }}
     />
   )
-  const modelSelect = (current: string, onChange: (next: string) => void) => (
+  const modelSelect = (
+    current: string,
+    onChange: (next: string) => void,
+    choices: string[] = catalog,
+  ) => (
     <Select
       label={m.chooseModel}
       size="sm"
@@ -507,7 +516,7 @@ export function SettingsPage() {
       }}
       options={[
         ...(current ? [] : [{ value: '__none', label: m.chooseModel }]),
-        ...[...new Set([...(current ? [current] : []), ...catalog])].map((id) => ({
+        ...[...new Set([...(current ? [current] : []), ...choices])].map((id) => ({
           value: id,
           label: id,
         })),
@@ -735,7 +744,7 @@ export function SettingsPage() {
                   }}
                 />
               )}
-              right={(current, onChange) => modelSelect(current, onChange)}
+              right={(current, onChange) => modelSelect(current, onChange, mappingCatalog)}
               onChange={(next) => {
                 set('model_mapping', next)
               }}
@@ -867,6 +876,7 @@ export function SettingsPage() {
               options={[
                 { value: 'round-robin', label: m.routingRoundRobin },
                 { value: 'fill-first', label: m.routingFillFirst },
+                { value: 'least-used', label: m.routingLeastUsed },
               ]}
             />
           </SettingRow>

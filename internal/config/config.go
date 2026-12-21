@@ -30,6 +30,7 @@ var Defaults = map[string]string{
 	"ADMIN_PASSWORD": "", "API_KEY_ACCOUNTS": "", "FIRST_EVENT_HEDGE": "off", "FIRST_EVENT_HEDGE_MODELS": "gemini-4-carbon", "FIRST_EVENT_TIMEOUT": "off",
 	"NONSTREAM_KEEPALIVE": "true", "FAKE_STREAM": "false",
 	"ACCOUNT_ORDER": "", "MODEL_ACCOUNTS": "", "MAX_ACCOUNT_SWITCHES": "", "MAX_QUOTA_SWITCHES": "off", "ACCOUNT_SWITCH_INTERVAL": "off",
+	"REQUIRE_ACCOUNT_PROXY": "false",
 }
 
 // InvalidValue 是加载时取值无效、改用默认值的配置项，含 API key 的 API_KEY_ACCOUNTS 不记 Value
@@ -68,8 +69,10 @@ type Config struct {
 	LogMaxTotalMB int
 	// PerAccountConcurrency 是每个账号同时进行的上游请求数
 	PerAccountConcurrency int
-	// RoutingStrategy 为 round-robin 或 fill-first
+	// RoutingStrategy 为 round-robin、fill-first 或 least-used
 	RoutingStrategy string
+	// RequireProxy 为 true 时没有可用代理的账号与访客会话被拒绝启动，避免用宿主 IP 直连上游
+	RequireProxy bool
 	// AdminAuthEnabled 为 true 时管理端要求登录并接受远程访问
 	AdminAuthEnabled bool
 	AdminUsername    string
@@ -157,7 +160,7 @@ func Load() Config {
 	cfg.AccountSwitchInterval = value("ACCOUNT_SWITCH_INTERVAL")
 	for key, target := range map[string]*bool{
 		"GEMINI_SAVE_HISTORY": &cfg.SaveHistory, "GEMINI_CONTINUE_SESSION": &cfg.ContinueSession, "REQUEST_BODY_LOG": &cfg.RequestBodyLog,
-		"ADMIN_AUTH_ENABLED": &cfg.AdminAuthEnabled, "LOG_FILE": &cfg.LogFile,
+		"ADMIN_AUTH_ENABLED": &cfg.AdminAuthEnabled, "LOG_FILE": &cfg.LogFile, "REQUIRE_ACCOUNT_PROXY": &cfg.RequireProxy,
 		"NONSTREAM_KEEPALIVE": &cfg.NonstreamKeepalive, "FAKE_STREAM": &cfg.FakeStream,
 	} {
 		*target, _ = strconv.ParseBool(value(key))
@@ -278,16 +281,61 @@ func ModelAliases() map[string]string {
 	return maps.Clone(modelMapping)
 }
 
-// MapModel 去掉首尾空白、models/ 与 google/ 前缀和 Claude Code 1M 上下文模式的 [1m] 后缀后返回别名对应的真实模型标识
+// SplitModelSuffix 从模型名中拆出末尾的 (值) 或 @think=值 思考后缀，hasSuffix 表示存在后缀语法
+func SplitModelSuffix(model string) (base string, suffix string, hasSuffix bool) {
+	trimmed := strings.TrimSpace(model)
+	if before, after, ok := strings.Cut(trimmed, "@think="); ok {
+		return strings.TrimSpace(before), strings.TrimSpace(after), true
+	}
+	open := strings.LastIndex(trimmed, "(")
+	if open < 0 || !strings.HasSuffix(trimmed, ")") {
+		return trimmed, "", false
+	}
+	return strings.TrimSpace(trimmed[:open]), strings.TrimSpace(trimmed[open+1 : len(trimmed)-1]), true
+}
+
+// ValidThinkingSuffix 判断思考后缀值是否有效
+func ValidThinkingSuffix(value string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	if normalized == "" {
+		return false
+	}
+	if budget, err := strconv.Atoi(normalized); err == nil {
+		return budget >= -1
+	}
+	switch normalized {
+	case "none", "auto", "minimal", "low", "medium", "high", "xhigh", "max":
+		return true
+	default:
+		return false
+	}
+}
+
+// MapModel 去掉首尾空白、models/ 与 google/ 前缀和 Claude Code 1M 上下文模式的 [1m] 后缀后返回别名对应的真实模型标识（不含思考后缀）
 func MapModel(model string) string {
+	base, _ := mapModelTarget(model)
+	return base
+}
+
+// MapModelSuffix 返回 MODEL_MAPPING 中对应别名目标所带的思考后缀，未映射或无后缀时返回空串
+func MapModelSuffix(model string) string {
+	_, suffix := mapModelTarget(model)
+	return suffix
+}
+
+func mapModelTarget(model string) (base string, suffix string) {
 	model = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(model), "models/"), "google/"), "[1m]")
 	mappingMu.RLock()
-	defer mappingMu.RUnlock()
-
-	if mapped, ok := modelMapping[model]; ok {
-		return mapped
+	mapped, ok := modelMapping[model]
+	mappingMu.RUnlock()
+	if !ok {
+		return model, ""
 	}
-	return model
+	base, suffix, hasSuffix := SplitModelSuffix(mapped)
+	if !hasSuffix {
+		return mapped, ""
+	}
+	return base, suffix
 }
 
 func envOrDefault(key string) string {
@@ -310,7 +358,7 @@ func Validate(key string, value string) (string, error) {
 			}
 			return strconv.FormatBool(parsed), nil
 		}
-	case "GEMINI_SAVE_HISTORY", "GEMINI_CONTINUE_SESSION", "REQUEST_BODY_LOG", "ADMIN_AUTH_ENABLED", "LOG_FILE", "NONSTREAM_KEEPALIVE", "FAKE_STREAM":
+	case "GEMINI_SAVE_HISTORY", "GEMINI_CONTINUE_SESSION", "REQUEST_BODY_LOG", "ADMIN_AUTH_ENABLED", "LOG_FILE", "NONSTREAM_KEEPALIVE", "FAKE_STREAM", "REQUIRE_ACCOUNT_PROXY":
 		if _, err := strconv.ParseBool(value); err != nil {
 			return "", errors.New("必须是 true 或 false")
 		}
@@ -338,8 +386,8 @@ func Validate(key string, value string) (string, error) {
 		}
 	case "ROUTING_STRATEGY":
 		value = strings.ToLower(value)
-		if value != "round-robin" && value != "fill-first" {
-			return "", errors.New("取 round-robin 或 fill-first")
+		if value != "round-robin" && value != "fill-first" && value != "least-used" {
+			return "", errors.New("取 round-robin、fill-first 或 least-used")
 		}
 	case "MAX_ACCOUNT_SWITCHES":
 		if number, err := strconv.Atoi(value); value != "" && (err != nil || number < 0) {
@@ -502,6 +550,13 @@ func ParseModelMapping(value string) (map[string]string, error) {
 		target := strings.TrimSpace(parts[1])
 		if source == "" || target == "" {
 			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的模型名不能为空", pair)
+		}
+		base, suffix, hasSuffix := SplitModelSuffix(target)
+		if base == "" {
+			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的模型名不能为空", pair)
+		}
+		if hasSuffix && !ValidThinkingSuffix(suffix) {
+			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的思考后缀 %q 无效", pair, suffix)
 		}
 		mapping[source] = target
 	}

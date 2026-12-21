@@ -39,6 +39,10 @@ type Client struct {
 	mediaClient tls_client.HttpClient
 	accountID   string
 	language    string
+	// timezone 是账号绑定的 IANA 时区名，空值表示沿用本机时区
+	timezone string
+	// timezoneLoc 是 timezone 解析出的时区位置，timezone 为空时为 nil
+	timezoneLoc *time.Location
 	// chrome 是账号绑定的 Chrome 构建
 	chrome      *chromeBuild
 	clientID    string
@@ -112,6 +116,11 @@ func (c *Client) CachedUsage() *UsageInfo {
 	return c.usage.Load()
 }
 
+// SetCachedUsage 设置缓存的官网用量，供测试注入用量数据
+func (c *Client) SetCachedUsage(usage *UsageInfo) {
+	c.usage.Store(usage)
+}
+
 // slotYieldContextKey 是 context 中请求槽让出协调器的键
 type slotYieldContextKey struct{}
 
@@ -175,6 +184,7 @@ func NewClient(source AccountSource, proxyURL string, saveHistory bool) (*Client
 	if language == "" {
 		language = defaultLanguage
 	}
+	timezone, timezoneLoc := resolveTimezone(source.Timezone)
 	concurrency := max(source.Concurrency, 1)
 	chrome, err := chromeBuildFor(source.Chrome)
 	if err != nil {
@@ -197,6 +207,8 @@ func NewClient(source AccountSource, proxyURL string, saveHistory bool) (*Client
 		mediaClient: mediaClient,
 		accountID:   source.ID,
 		language:    language,
+		timezone:    timezone,
+		timezoneLoc: timezoneLoc,
 		chrome:      chrome,
 		clientID:    clientID,
 		saveHistory: saveHistory,
@@ -476,7 +488,7 @@ func (c *Client) stream(ctx context.Context, request GenerateRequest, emit func(
 	request.Gem = model.Gem
 	request.tools = bootstrap.Catalog.toolSelectionWith(request.Feature, request.AspectRatio, request.FormatOption, request.ImageCount)
 	request.personalIntelligence = bootstrap.Catalog.personalIntelligence
-	temporaryChat := c.TemporaryChats() && !request.Feature.SavedChatOnly() && request.FormatOption == 0 && !request.ClientTools
+	temporaryChat := c.TemporaryChats() && !request.Feature.SavedChatOnly() && !request.ThinkingLevel.SavedChatOnly() && request.FormatOption == 0 && !request.ClientTools
 	if request.Conversation.Snapshot().Saved {
 		temporaryChat = false
 	}
@@ -611,7 +623,6 @@ func (c *Client) stream(ctx context.Context, request GenerateRequest, emit func(
 	if previousMode == 0 {
 		previousMode = selectedModelMode(bootstrap.Catalog, bootstrap.Preferences)
 	}
-	inner := buildGeneratePayload(request, bootstrap.Language, bootstrap.Preferences, streamRequestID, contextID, temporaryChat, model.Mode != previousMode)
 	streamCtx, stopWatch := watchStreamIdle(ctx)
 	defer stopWatch()
 	chatMode := any(0)
@@ -622,7 +633,7 @@ func (c *Client) stream(ctx context.Context, request GenerateRequest, emit func(
 		chatMode = nil
 	}
 	tier, enterprise := c.headerTier(bootstrap)
-	modelHeader := buildAccountModelHeader(c.features(), model, bootstrap.Language, chatMode, tier, enterprise, request.ThinkingLevel, c.clientID, bootstrap.BL, c.pageTiming())
+	modelHeader := buildAccountModelHeader(c.features(), model, bootstrap.Language, chatMode, tier, enterprise, request.ThinkingLevel, c.clientID, bootstrap.BL, c.pageTiming(), c.zoneName())
 
 	retryUploadCache := func(err error) (bool, error) {
 		var cacheErr *ProtocolError
@@ -666,6 +677,18 @@ func (c *Client) stream(ctx context.Context, request GenerateRequest, emit func(
 	if err != nil {
 		return failed(err)
 	}
+	if request.BeginContinuation != nil && !request.researchConfirm {
+		request.Branch, err = request.BeginContinuation(request.Conversation.Snapshot())
+		if err != nil {
+			go session.terminate()
+			return err
+		}
+	}
+	if request.Feature == FeatureTask && request.Branch {
+		go session.terminate()
+		return conversationLostError("Task 不支持从旧回答分支续接，请重建会话")
+	}
+	inner := buildGeneratePayload(request, bootstrap.Language, bootstrap.Preferences, streamRequestID, contextID, temporaryChat, model.Mode != previousMode)
 	pollCtx, stopPoll := context.WithCancelCause(streamCtx)
 	defer stopPoll(nil)
 	go func() {
@@ -739,21 +762,29 @@ func (c *Client) stream(ctx context.Context, request GenerateRequest, emit func(
 		}
 		return guard.Emit(event)
 	})
-	if cause := context.Cause(pollCtx); cause != nil && streamCtx.Err() == nil {
+	sendCause := context.Cause(pollCtx)
+	sendFailed := sendCause != nil && streamCtx.Err() == nil
+	clientErr := ctx.Err()
+	if clientErr == nil {
+		clientErr = streamIdleError(streamCtx)
+	}
+	// 中断的流仍可取回回答；只停止本次新分配的轮次，不能误停原回答。
+	snapshot := decodeState.Snapshot()
+	newTurn := snapshot.CID != "" && snapshot.RID != "" && snapshot.RID != prevRID
+	aborted := errors.Is(err, ErrModelMismatch) || ((err != nil || sendFailed) && !decoder.sawEnd && !decoder.sawComplete)
+	if newTurn && !streamInterrupted(err) && (clientErr != nil || aborted) {
+		go c.cancelGeneration(session, bootstrap, snapshot.CID, snapshot.RID, decoder.metadata.ControlToken, model, request.ThinkingLevel)
+	} else if sendFailed {
 		go session.terminate()
-		return failed(cause)
+	} else {
+		go session.close()
 	}
-	if idle := streamIdleError(streamCtx); idle != nil && ctx.Err() == nil {
-		snapshot := decodeState.Snapshot()
-		go c.cancelGeneration(session, bootstrap, snapshot.CID, snapshot.RID, decoder.metadata.ControlToken, model, request.ThinkingLevel)
-		return idle
+	if sendFailed {
+		return failed(sendCause)
 	}
-	if ctx.Err() != nil {
-		snapshot := decodeState.Snapshot()
-		go c.cancelGeneration(session, bootstrap, snapshot.CID, snapshot.RID, decoder.metadata.ControlToken, model, request.ThinkingLevel)
-		return ctx.Err()
+	if clientErr != nil {
+		return clientErr
 	}
-	go session.close()
 	if request.researchPlan != nil {
 		*request.researchPlan = decoder.researchConfirm
 	}
@@ -809,7 +840,7 @@ func (c *Client) restream(ctx context.Context, version uint64, request GenerateR
 // stopTimeout 是客户端取消后通知上游停止生成的最长等待
 const stopTimeout = 10 * time.Second
 
-// cancelGeneration 在客户端取消或生成流停顿后按官网停止回答的顺序发送结束消息与 NkpXw，再关闭生成会话
+// cancelGeneration 在客户端取消、生成流停顿或解码提前中止后按官网停止回答的顺序发送结束消息与 NkpXw，再关闭生成会话
 func (c *Client) cancelGeneration(session *channel, bootstrap Bootstrap, cid string, rid string, token string, model Model, level ThinkingLevel) {
 	ctx, cancel := context.WithTimeout(context.Background(), stopTimeout)
 	defer cancel()
@@ -1094,9 +1125,9 @@ func (c *Client) postBatch(ctx context.Context, bootstrap Bootstrap, call batchR
 	}
 	req.URL.RawQuery = c.batchQueryWithID(bootstrap, rpcID, call.sourcePath, call.language, call.reqID)
 	c.applyXHRHeaders(req)
-	header := buildGenericHeader(c.features(), call.language, c.clientID, bootstrap.BL, call.mode, call.variant, call.level)
+	header := buildGenericHeader(c.features(), call.language, c.clientID, bootstrap.BL, call.mode, call.variant, call.level, c.zoneName())
 	if call.conversation {
-		header = buildConversationHeader(c.features(), call.language, c.clientID, bootstrap.BL, call.temporaryChat, call.mode, call.variant, call.level)
+		header = buildConversationHeader(c.features(), call.language, c.clientID, bootstrap.BL, call.temporaryChat, call.mode, call.variant, call.level, c.zoneName())
 	}
 	req.Header.Set("x-goog-ext-525001261-jspb", header)
 	req.Header.Set("x-goog-ext-73010989-jspb", call.extension)
@@ -1299,7 +1330,7 @@ func (c *Client) pageTiming() []any {
 	elapsed := performance - c.timer.last
 	c.timer.last = performance
 	c.timer.mu.Unlock()
-	return requestTiming(elapsed, now)
+	return requestTiming(elapsed, now, c.zoneName())
 }
 
 // pageURL 返回目标账号在官网下的页面或接口地址
