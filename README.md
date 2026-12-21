@@ -28,11 +28,11 @@
 
 | 模型 ID | 名称 | 官网说明 / 能力 | 输入窗口 | 默认 |
 | --- | --- | --- | ---: | --- |
-| `gemini-4-hydrogen` | 4 Hydrogen | All-around help | 32,768–1,048,576 | 是 |
+| `gemini-helium` | Helium | All-around help | 32,768–1,048,576 | 是 |
 | `gemini-4-carbon` | 4 Carbon | Most complex work | 32,768–1,048,576 |  |
 | `gemini-4-neon` | 4 Neon | Deeper analysis | 32,768–1,048,576 |  |
 | `gemini-auto` | Auto | Adapts to your needs | 32,768–1,048,576 |  |
-| `gemini-4-hydrogen-task`、`gemini-4-carbon-task`、`gemini-4-neon-task` | Task | 代为执行任务 |  |  |
+| `gemini-helium-task`、`gemini-4-carbon-task`、`gemini-4-neon-task` | Task | 代为执行任务 |  |  |
 | `gemini-default` | Default | 各账号的官方默认模型 |  |  |
 | `gemini-3.1-flash-image` | Nano Banana 2 | 图片生成与编辑 |  |  |
 | `gemini-gif` | GIF | 动图生成与编辑（Create image） |  |  |

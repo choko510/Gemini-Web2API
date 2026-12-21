@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Mag1cFall/Gemini-Web2API/internal/claude"
+	"github.com/Mag1cFall/Gemini-Web2API/internal/config"
 	"github.com/Mag1cFall/Gemini-Web2API/internal/gemini"
 )
 
@@ -236,18 +237,21 @@ type modelSuffix struct {
 	noThoughts bool
 }
 
-// takeModelSuffix 从模型名中去掉末尾的 (值) 或 @think=值 思考后缀并返回其思考设置
+// takeModelSuffix 从模型名中去掉末尾的 (值) 或 @think=值 思考后缀并返回其思考设置；
+// 请求模型名未带后缀时，若 MODEL_MAPPING 目标带思考后缀则返回该后缀设置
 func takeModelSuffix(model *string) (modelSuffix, error) {
-	var value string
-	if base, think, ok := strings.Cut(*model, "@think="); ok {
-		*model, value = strings.TrimSpace(base), think
-	} else {
-		open := strings.LastIndex(*model, "(")
-		if open < 0 || !strings.HasSuffix(*model, ")") {
-			return modelSuffix{}, nil
-		}
-		*model, value = strings.TrimSpace((*model)[:open]), (*model)[open+1:len(*model)-1]
+	if base, value, hasSuffix := config.SplitModelSuffix(*model); hasSuffix {
+		*model = base
+		return parseModelSuffix(value)
 	}
+	if mappedSuffix := config.MapModelSuffix(*model); mappedSuffix != "" {
+		return parseModelSuffix(mappedSuffix)
+	}
+	return modelSuffix{}, nil
+}
+
+// parseModelSuffix 解析思考后缀的值（不含括号或 @think= 前缀）
+func parseModelSuffix(value string) (modelSuffix, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if budget, err := strconv.Atoi(value); err == nil && budget >= -1 {
 		return modelSuffix{level: thinkingBudgetLevel(budget), noThoughts: budget == 0}, nil

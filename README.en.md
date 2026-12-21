@@ -28,11 +28,11 @@ Convert Google Gemini Web into OpenAI, Claude, and Gemini compatible APIs.
 
 | Model ID | Name | Website description / capability | Input window | Default |
 | --- | --- | --- | ---: | --- |
-| `gemini-4-hydrogen` | 4 Hydrogen | All-around help | 32,768-1,048,576 | Yes |
+| `gemini-helium` | Helium | All-around help | 32,768-1,048,576 | Yes |
 | `gemini-4-carbon` | 4 Carbon | Most complex work | 32,768-1,048,576 |  |
 | `gemini-4-neon` | 4 Neon | Deeper analysis | 32,768-1,048,576 |  |
 | `gemini-auto` | Auto | Adapts to your needs | 32,768-1,048,576 |  |
-| `gemini-4-hydrogen-task`, `gemini-4-carbon-task`, `gemini-4-neon-task` | Task | Tasks performed on your behalf |  |  |
+| `gemini-helium-task`, `gemini-4-carbon-task`, `gemini-4-neon-task` | Task | Tasks performed on your behalf |  |  |
 | `gemini-default` | Default | Each account's official default model |  |  |
 | `gemini-3.1-flash-image` | Nano Banana 2 | Image generation and editing |  |  |
 | `gemini-gif` | GIF | Animated GIF generation and editing (Create image) |  |  |

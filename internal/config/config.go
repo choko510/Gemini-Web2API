@@ -278,16 +278,61 @@ func ModelAliases() map[string]string {
 	return maps.Clone(modelMapping)
 }
 
-// MapModel 去掉首尾空白、models/ 与 google/ 前缀和 Claude Code 1M 上下文模式的 [1m] 后缀后返回别名对应的真实模型标识
+// SplitModelSuffix 从模型名中拆出末尾的 (值) 或 @think=值 思考后缀，hasSuffix 表示存在后缀语法
+func SplitModelSuffix(model string) (base string, suffix string, hasSuffix bool) {
+	trimmed := strings.TrimSpace(model)
+	if before, after, ok := strings.Cut(trimmed, "@think="); ok {
+		return strings.TrimSpace(before), strings.TrimSpace(after), true
+	}
+	open := strings.LastIndex(trimmed, "(")
+	if open < 0 || !strings.HasSuffix(trimmed, ")") {
+		return trimmed, "", false
+	}
+	return strings.TrimSpace(trimmed[:open]), strings.TrimSpace(trimmed[open+1 : len(trimmed)-1]), true
+}
+
+// ValidThinkingSuffix 判断思考后缀值是否有效
+func ValidThinkingSuffix(value string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	if normalized == "" {
+		return false
+	}
+	if budget, err := strconv.Atoi(normalized); err == nil {
+		return budget >= -1
+	}
+	switch normalized {
+	case "none", "auto", "minimal", "low", "medium", "high", "xhigh", "max":
+		return true
+	default:
+		return false
+	}
+}
+
+// MapModel 去掉首尾空白、models/ 与 google/ 前缀和 Claude Code 1M 上下文模式的 [1m] 后缀后返回别名对应的真实模型标识（不含思考后缀）
 func MapModel(model string) string {
+	base, _ := mapModelTarget(model)
+	return base
+}
+
+// MapModelSuffix 返回 MODEL_MAPPING 中对应别名目标所带的思考后缀，未映射或无后缀时返回空串
+func MapModelSuffix(model string) string {
+	_, suffix := mapModelTarget(model)
+	return suffix
+}
+
+func mapModelTarget(model string) (base string, suffix string) {
 	model = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(model), "models/"), "google/"), "[1m]")
 	mappingMu.RLock()
-	defer mappingMu.RUnlock()
-
-	if mapped, ok := modelMapping[model]; ok {
-		return mapped
+	mapped, ok := modelMapping[model]
+	mappingMu.RUnlock()
+	if !ok {
+		return model, ""
 	}
-	return model
+	base, suffix, hasSuffix := SplitModelSuffix(mapped)
+	if !hasSuffix {
+		return mapped, ""
+	}
+	return base, suffix
 }
 
 func envOrDefault(key string) string {
@@ -502,6 +547,13 @@ func ParseModelMapping(value string) (map[string]string, error) {
 		target := strings.TrimSpace(parts[1])
 		if source == "" || target == "" {
 			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的模型名不能为空", pair)
+		}
+		base, suffix, hasSuffix := SplitModelSuffix(target)
+		if base == "" {
+			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的模型名不能为空", pair)
+		}
+		if hasSuffix && !ValidThinkingSuffix(suffix) {
+			return nil, fmt.Errorf("MODEL_MAPPING 项 %q 的思考后缀 %q 无效", pair, suffix)
 		}
 		mapping[source] = target
 	}

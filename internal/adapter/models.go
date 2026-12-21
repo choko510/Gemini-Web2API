@@ -142,7 +142,7 @@ func catalogOf(accounts []balancer.CatalogAccount) []CatalogModel {
 		if _, exists := byID[alias]; exists || alias == gemini.DefaultModelID {
 			continue
 		}
-		mapped := aliases[alias]
+		mapped, _, _ := config.SplitModelSuffix(aliases[alias])
 		if gemini.NormalizeModelID(mapped) == gemini.DefaultModelID {
 			if len(byID) == 0 {
 				continue

@@ -6,8 +6,8 @@
 
 ```text
 10-14 18:03:18.452 INFO  user-example-gmail-com          账号就绪 | 层级=pro | 模型=12 | 窗口=1048576 | 耗时=1.6s
-10-14 18:05:02.117 INFO  request                         #3f9a1c 请求开始 | chat | gemini-4-hydrogen | 流式=是 | 消息=3
-10-14 18:05:06.645 INFO  request                         #3f9a1c 请求完成 | 200 | gemini-4-hydrogen | 4.528s | 输入 11 · 回复 92 | 20.3 tokens/s | 思考强度=low
+10-14 18:05:02.117 INFO  request                         #3f9a1c 请求开始 | chat | gemini-helium | 流式=是 | 消息=3
+10-14 18:05:06.645 INFO  request                         #3f9a1c 请求完成 | 200 | gemini-helium | 4.528s | 输入 11 · 回复 92 | 20.3 tokens/s | 思考强度=low
 ```
 
 - 来源为 `service`（服务）、`request`（请求）或账号 ID，账号 ID 按最长的一个对齐
