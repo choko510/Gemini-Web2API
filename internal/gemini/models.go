@@ -465,11 +465,11 @@ func parseModelCatalog(payload []any) (ModelCatalog, error) {
 	}
 	taskPolicy := parsePolicy(payload, 2)
 	for _, entry := range models {
-		levels, ok := policyLevels(taskPolicy, entry.Mode, entry.Variant)
-		if !ok {
+		// Task 继承基础 Chat 模型的思考强度档位，避免被官网 Task UI 策略钳制为单一档位
+		if _, ok := policyLevels(taskPolicy, entry.Mode, entry.Variant); !ok {
 			continue
 		}
-		entry.ID, entry.DisplayName, entry.Default, entry.Feature, entry.ThinkingLevels, entry.Position = entry.ID+"-task", entry.DisplayName+" Task", false, FeatureTask, levels, "task/"+strings.TrimPrefix(entry.Position, "chat/")
+		entry.ID, entry.DisplayName, entry.Default, entry.Feature, entry.Position = entry.ID+"-task", entry.DisplayName+" Task", false, FeatureTask, "task/"+strings.TrimPrefix(entry.Position, "chat/")
 		catalog.add(entry)
 	}
 	return catalog, nil

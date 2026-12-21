@@ -15,6 +15,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/Mag1cFall/Gemini-Web2API/internal/logging"
 )
 
 const maxProtocolFrameSize = 64 * 1024 * 1024
@@ -386,6 +388,9 @@ func (d *FrameDecoder) decodeMetadata(payload []any, emit func(Event) error) err
 	}
 	if modelName, ok := jspbString(payload, 42); ok {
 		next.ModelName = modelName
+	}
+	if next.ModelName != d.metadata.ModelName || next.ModelHash != d.metadata.ModelHash {
+		logging.Debug("", "上游模型标识", "model_name", next.ModelName, "model_hash", next.ModelHash)
 	}
 	if notice, ok := jspbField(payload, 52); ok {
 		title, _ := stringAt(notice, 0, 0)
