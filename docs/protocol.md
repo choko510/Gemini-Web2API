@@ -180,11 +180,11 @@ API 响应 ◄── 协议投影 ◄── 规范事件 ◄── 流式解码
 | `thinkingLevels` | Chat 模式下可选的思考强度 |
 | `position` | 位置键：Chat 模型为 `chat/<mode>`，策略变体为 `chat/<mode>/<变体键>`，Task 为 `task/...`，官网工具为 `tool/<功能编号>`；官网改名时不变 |
 
-公开模型 ID 由型号名规范化得到，例如 `4 Hydrogen` 生成 `gemini-4-hydrogen`、`4 Carbon` 生成 `gemini-4-carbon`；官网菜单的用途说明（如 Adapts to your needs、Deeper analysis）只作为 `description`。官网更新显示名后，读取的新目录直接生成对应 ID；各账号可以同时处于不同模型版本。
+公开模型 ID 由型号名规范化得到，例如 `Helium` 生成 `gemini-helium`、`4 Carbon` 生成 `gemini-4-carbon`；官网菜单的用途说明（如 Adapts to your needs、Deeper analysis）只作为 `description`。官网更新显示名后，读取的新目录直接生成对应 ID；各账号可以同时处于不同模型版本。
 
 账号每次读完目录（启动、重读与访客会话重读）都与该账号上次同层级的目录按位置键比较，记录改名：
 
-- **记一条改名**：同一位置上模型 hash 不变、ID 由 A 变为 B，且 A 不在新目录、B 不在旧目录时，记一条带该 hash 的改名 A → B，如 `gemini-3.8-flash` → `gemini-4-hydrogen`；已有指向 A 且同 hash 的改名改指 B
+- **记一条改名**：同一位置上模型 hash 不变、ID 由 A 变为 B，且 A 不在新目录、B 不在旧目录时，记一条带该 hash 的改名 A → B，如 `gemini-3.8-flash` → `gemini-helium`；已有指向 A 且同 hash 的改名改指 B
 - **名称交替**：B 已记为同 hash 改名到 A 时，是目录在两个名称间交替：不记改名，A 记为该位置的交替 ID，该账号在这一位置上两个名称都可用
 - **不记改名**：ID 仍在新目录中；同位置换成不同 hash 的模型；旧目录缺少 hash。同位置换成不同 hash 的模型时，原模型的旧 ID 按目录中没有的模型处理（见下表）
 - **保存**：各账号最近一次读取的目录（层级、位置键、ID 与 hash、上锁的升级项）与改名记录（`old`、`current`、`hash`）保存在 `data/requests.db` 的 `model_catalogs`、`model_renames` 表；启动时忽略缺少 `hash` 的改名记录
@@ -247,14 +247,14 @@ Ultra 账号目录形态为（界面语言为繁体中文时的现场；能力�
 payload[0] = 1
 payload[15] = [
   ["1d44b34bcaa1c04d","自動","根據需求調整回覆",CAPS,2,null,HASHES,false,"",1,"自動","自動","根據需求調整回覆",null,null,false,"",6,[ICON,true],"自動"],
-  ["56fdd199312815e2","4 Hydrogen","4 Hydrogen",CAPS,2,null,HASHES,false,"",20,"4 Hydrogen","全天候貼心協助","4 Hydrogen",null,null,false,"",1,[ICON,true],"4 Hydrogen"],
+  ["56fdd199312815e2","Helium","Helium",CAPS,2,null,HASHES,false,"",20,"Helium","全天候貼心協助","Helium",null,null,false,"",1,[ICON,true],"Helium"],
   ["797f3d0293f288ad","Neon","4 Neon",CAPS,2,null,HASHES,true,"Neon4p0",4,"Neon","深入分析","4 Neon",null,null,true,"Neon4p0",3,[ICON,true],"4 Neon"],
   ["95a4c0abcba24364","Carbon","4 Carbon",CAPS,2,null,null,false,"",4,"Carbon","程式編寫與複雜任務","4 Carbon",null,null,false,"",8,[ICON,true],"4 Carbon"]
 ]
 payload[24] = ["neon_launch_ultra_mode_quota_ultra_policy",[
   [["",6,false,null,"自動","根據需求調整回覆",null,false,null,null,false,null,"自動",CAPS,null,1],null,1,[1]],
-  [["",1,false,null,"4 Hydrogen","4 Hydrogen","4 Hydrogen",false,null,null,false,null,"全天候貼心協助",CAPS,null,2,"思考程度"],[[1,...],[4,...],[2,...]],null,[1]],
-  [["",1,false,null,"4 Hydrogen","4 Hydrogen","4 Hydrogen",false,null,null,false,null,"全天候貼心協助",CAPS,null,1],[[1,...]],1,[2]],
+  [["",1,false,null,"Helium","Helium","Helium",false,null,null,false,null,"全天候貼心協助",CAPS,null,2,"思考程度"],[[1,...],[4,...],[2,...]],null,[1]],
+  [["",1,false,null,"Helium","Helium","Helium",false,null,null,false,null,"全天候貼心協助",CAPS,null,1],[[1,...]],1,[2]],
   [["",3,false,null,"Neon","4 Neon",null,false,null,null,false,null,"深入分析",CAPS,null,2,"思考程度"],[[1,...],[4,...],[2,...]],null,[1]],
   [["",3,false,null,"Neon","4 Neon",null,false,null,null,false,null,"深入分析",CAPS,null,1],[[1,...]],1,[2]],
   [["",8,false,null,"Carbon","4 Carbon",null,false,null,null,false,null,"程式編寫與複雜任務",CAPS,null,2,"思考程度"],[[1,...],[4,...],[2,...]],null,[1]],
@@ -262,9 +262,9 @@ payload[24] = ["neon_launch_ultra_mode_quota_ultra_policy",[
 ]]
 ```
 
-服务以英文读取目录，该目录公开 `gemini-auto`、`gemini-4-hydrogen`（默认）、`gemini-4-neon`、`gemini-4-carbon` 与 `gemini-4-hydrogen-task`、`gemini-4-neon-task`、`gemini-4-carbon-task`。
+服务以英文读取目录，该目录公开 `gemini-auto`、`gemini-helium`（默认）、`gemini-4-neon`、`gemini-4-carbon` 与 `gemini-helium-task`、`gemini-4-neon-task`、`gemini-4-carbon-task`。
 
-免费账号目录只有一行 `cf41b0e0dd7d53e5`（mode `6`，标题 `Auto`、副标题 `Adapts to your needs`），公开 ID 为 `gemini-auto`；策略 `launch_free_policy` 中 4 Hydrogen、4 Neon 与 4 Carbon 的 Chat 项都带升级入口（如 `[1,"gemini-4-neon"]`），不进入目录。访客目录同样只有一行 `cf41b0e0dd7d53e5`（mode `6`，`Auto`），策略 `neon_launch_signed_out_policy` 各项没有 `SURFACE`。
+免费账号目录只有一行 `cf41b0e0dd7d53e5`（mode `6`，标题 `Auto`、副标题 `Adapts to your needs`），公开 ID 为 `gemini-auto`；策略 `launch_free_policy` 中 Helium、4 Neon 与 4 Carbon 的 Chat 项都带升级入口（如 `[1,"gemini-4-neon"]`），不进入目录。访客目录同样只有一行 `cf41b0e0dd7d53e5`（mode `6`，`Auto`），策略 `neon_launch_signed_out_policy` 各项没有 `SURFACE`。
 
 `payload[14]` 为账号状态码，正常的登录账号为 `null`（即 `1000`），访客会话为 `1016`。登录账号的状态码在初始化与重读时按下表处理：
 
@@ -293,7 +293,7 @@ payload[24] = ["neon_launch_ultra_mode_quota_ultra_policy",[
 | `gemini-deep-research` | Deep Research | `1` | `50` |
 | `gemini-guided-learning` | Guided Learning | `24` | `117` |
 
-`payload[24]` 中界面号为 `2` 的策略行是 Task 模式可选的模型与思考强度（Ultra 账号为 4 Hydrogen、4 Neon 与 4 Carbon，只有编号 `1`）。目录为这些模型生成 `<模型 ID>-task`，按 mode 与变体键对应 Chat 模型，生成请求写 featureMode `40`。
+`payload[24]` 中界面号为 `2` 的策略行是 Task 模式可选的模型与思考强度（Ultra 账号为 Helium、4 Neon 与 4 Carbon，只有编号 `1`）。目录为这些模型生成 `<模型 ID>-task`，按 mode 与变体键对应 Chat 模型，生成请求写 featureMode `40`。
 
 账号初始化时按官网页面加载顺序以 `CNgdBe` 读取类型 `2` 与 `1` 的 Gem 列表，再读取 Gems 管理页的类型 `3`（Google 预置 Gem，如 `gem-chess-champ`、`gem-coding-partner`）：
 
@@ -1199,7 +1199,7 @@ x-goog-ext-525001261-jspb = [1,null,null,null,"MODEL_HASH",null,"LANG",null,[4,3
 
 成功图片响应同时披露三层身份：
 
-| 身份 | 原始位置 | Pro 账号 4 Hydrogen | 免费账号默认模型 |
+| 身份 | 原始位置 | Pro 账号 Helium | 免费账号默认模型 |
 | --- | --- | --- | --- |
 | 聊天协调模型 hash | `payload[39]` | `56fdd199312815e2` | `cf41b0e0dd7d53e5` |
 | 图片产品名称 | `payload[42]` | `Nano Banana 2.1` | `Nano Banana 2` |
@@ -1837,7 +1837,7 @@ Responses 流式入口把根级图片状态 `1`、`4` 映射为 `response.image_
 
 Chat 的 `extra_body.google.thinking_config` 与 Gemini `thinkingConfig` 同义：`thinking_level` 按强度名映射，`thinking_budget` 按预算映射，两者同时给出时返回 400；`include_thoughts` 决定是否回传思考摘要。这些字段优先于 `reasoning_effort`。
 
-模型名末尾的 `(值)` 或 `@think=值` 指定思考强度，例如 `gemini-4-hydrogen(high)`、`gemini-4-hydrogen(-1)`、`gemini-4-hydrogen@think=high`。值为上表中的强度名或思考预算，覆盖请求体中的思考设置，`none` 与 `0` 同时关闭思考摘要；四种协议入口都接受这两种写法，其他值返回 400。
+模型名末尾的 `(值)` 或 `@think=值` 指定思考强度，例如 `gemini-helium(high)`、`gemini-helium(-1)`、`gemini-helium@think=high`。值为上表中的强度名或思考预算，覆盖请求体中的思考设置，`none` 与 `0` 同时关闭思考摘要；四种协议入口都接受这两种写法，其他值返回 400。
 
 历史中的思考不写入提示词：Anthropic `thinking` 与 `redacted_thinking` 块、Chat `reasoning_content`、Responses `reasoning` item、Gemini `thought` part 与 `thoughtSignature`。代理签名使用稳定的 Base64 数据满足客户端回放结构。Gemini Web 只公开思考摘要，完整隐藏思考与官方签名均不在网页响应中。
 
