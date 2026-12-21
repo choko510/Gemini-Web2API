@@ -51,6 +51,9 @@ type Metadata struct {
 	Proxy          string         `json:"proxy,omitempty"`
 	Source         ImportSource   `json:"source,omitempty"`
 	Language       string         `json:"language,omitempty"`
+	Timezone       string         `json:"timezone,omitempty"`
+	// Chrome 是导入端指定的 Chrome 主版本，0 表示按账号自动选择版本池中的构建
+	Chrome         int            `json:"chrome,omitempty"`
 	AuthUser       int            `json:"authUser,omitempty"`
 	OAuth          *OAuthMaterial `json:"oauth,omitempty"`
 	BoundSession   *BoundSession  `json:"boundSession,omitempty"`
@@ -185,6 +188,8 @@ func Inherit(path string, metadata Metadata) Metadata {
 		metadata.Disabled = previous.state.Metadata.Disabled
 		metadata.PairingRenewal = previous.state.Metadata.PairingRenewal
 		metadata.Proxy = cmp.Or(metadata.Proxy, previous.state.Metadata.Proxy)
+		metadata.Timezone = cmp.Or(metadata.Timezone, previous.state.Metadata.Timezone)
+		metadata.Chrome = cmp.Or(metadata.Chrome, previous.state.Metadata.Chrome)
 	}
 	return metadata
 }
@@ -224,8 +229,9 @@ func (f *File) Account() LoadedAccount {
 		ID:       f.state.Metadata.ID,
 		Cookies:  GeminiCookies(f.state.Cookies),
 		Language: f.state.Metadata.Language,
+		Timezone: f.state.Metadata.Timezone,
 		AuthUser: f.state.Metadata.AuthUser,
-		Chrome:   gemini.ChromeVersion(f.state.Metadata.ID),
+		Chrome:   cmp.Or(gemini.ResolveChromeMajor(f.state.Metadata.Chrome), gemini.ChromeVersion(f.state.Metadata.ID)),
 	}
 	source.Save = f.SaveCookies
 	return LoadedAccount{
@@ -238,6 +244,13 @@ func (f *File) Account() LoadedAccount {
 // Path 返回认证状态文件的绝对路径
 func (f *File) Path() string {
 	return f.path
+}
+
+// JSON 返回当前认证状态的 JSON 编码，供管理端导出给本地浏览器回填
+func (f *File) JSON() ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return json.Marshal(f.state)
 }
 
 // Metadata 返回账号固定身份
@@ -260,6 +273,14 @@ func (f *File) SetProxy(proxy string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.state.Metadata.Proxy = strings.TrimSpace(proxy)
+	return f.writeLocked()
+}
+
+// SetTimezone 修改账号绑定的 IANA 时区并写回，空值表示沿用本机时区
+func (f *File) SetTimezone(timezone string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.state.Metadata.Timezone = strings.TrimSpace(timezone)
 	return f.writeLocked()
 }
 

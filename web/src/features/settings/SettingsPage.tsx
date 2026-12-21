@@ -876,6 +876,7 @@ export function SettingsPage() {
               options={[
                 { value: 'round-robin', label: m.routingRoundRobin },
                 { value: 'fill-first', label: m.routingFillFirst },
+                { value: 'least-used', label: m.routingLeastUsed },
               ]}
             />
           </SettingRow>
