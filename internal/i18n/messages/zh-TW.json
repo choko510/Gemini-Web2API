@@ -880,5 +880,8 @@
   "验证账号 %s: %w": "驗證帳號 {0}: {1}",
   "代理不在代理池中": "代理不在代理池中",
   "cookies 不能为空": "cookies 不能為空",
-  "这份 Cookie 不属于 %s": "這份 Cookie 不屬於 {0}"
+  "这份 Cookie 不属于 %s": "這份 Cookie 不屬於 {0}",
+  "MODEL_MAPPING 项 %q 的思考后缀 %q 无效": "MODEL_MAPPING 項目 {0} 的思考後綴 {1} 無效",
+  "账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连": "帳號未設定可用代理，已依 REQUIRE_ACCOUNT_PROXY 拒絕直連",
+  "时区 %q 无效: %w": "時區 {0} 無效: {1}"
 }

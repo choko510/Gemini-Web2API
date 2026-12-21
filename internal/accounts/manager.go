@@ -243,7 +243,9 @@ var chromeVersionFor = gemini.ChromeVersion
 // launch 创建账号客户端并启动其生命周期，firstDone 在首轮初始化结束或账号停用时调用；有认证文件的账号以文件当前的 Cookie、续签材料与设置启动；previous 不为 nil 时它在新客户端首轮初始化结束前继续处理请求
 func (m *Manager) launch(account auth.LoadedAccount, previous *managed, firstDone func()) {
 	account = account.File.Account()
-	account.Source.Chrome = chromeVersionFor(account.ID)
+	if account.File.Metadata().Chrome <= 0 {
+		account.Source.Chrome = chromeVersionFor(account.ID)
+	}
 	proxy, source := m.accountProxy(account)
 	account.ProxyURL = proxy
 	info := balancer.AccountInfo{Source: "cookie", Profile: account.Profile, Proxy: proxy, ProxySource: source}
@@ -393,10 +395,12 @@ func (m *Manager) run(ctx context.Context, account auth.LoadedAccount, client *g
 				m.pool.ClearBackgroundError(account.ID)
 			}
 			logging.Debug(account.ID, "Cookie 轮换完成", "耗时", time.Since(started), "下次", next)
-			if target := chromeVersionFor(account.ID); target != client.ChromeVersion() {
-				logging.Info(account.ID, "Chrome 版本池前进，替换账号客户端", "旧版本", client.ChromeVersion(), "新版本", target)
-				go m.replaceClient(account.ID, client)
-				return
+			if account.File.Metadata().Chrome <= 0 {
+				if target := chromeVersionFor(account.ID); target != client.ChromeVersion() {
+					logging.Info(account.ID, "Chrome 版本池前进，替换账号客户端", "旧版本", client.ChromeVersion(), "新版本", target)
+					go m.replaceClient(account.ID, client)
+					return
+				}
 			}
 		case rotationTooSoon(err):
 			logging.Debug(account.ID, "Cookie 轮换过早", "下次", next)
@@ -687,13 +691,18 @@ func (m *Manager) TemporaryClient(ctx context.Context, accountID string) (*gemin
 		return nil, fmt.Errorf("账号 %q 不存在", accountID)
 	}
 	account := entry.account.File.Account()
-	account.Source.Chrome = chromeVersionFor(account.ID)
+	if account.File.Metadata().Chrome <= 0 {
+		account.Source.Chrome = chromeVersionFor(account.ID)
+	}
 	proxy := fixedProxy(account)
 	switch proxy {
 	case "":
 		proxy = m.importProxy()
 	case proxypool.Direct:
 		proxy = ""
+	}
+	if settings.RequireProxy && strings.TrimSpace(proxy) == "" {
+		return nil, errors.New("账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连")
 	}
 	account.ProxyURL = proxy
 	if account.OAuth != nil {
@@ -869,7 +878,11 @@ func (m *Manager) DiscoverCookie(ctx context.Context, cookies string, proxy stri
 	if err != nil {
 		return nil, err
 	}
-	found, err := chromeauth.DiscoverCookieAccounts(ctx, cookies, resolvedProxy, m.importProxy())
+	requestProxy := m.importProxy()
+	if m.Settings().RequireProxy && strings.TrimSpace(resolvedProxy) == "" && strings.TrimSpace(requestProxy) == "" {
+		return nil, errors.New("账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连")
+	}
+	found, err := chromeauth.DiscoverCookieAccounts(ctx, cookies, resolvedProxy, requestProxy)
 	if err != nil {
 		return nil, err
 	}
@@ -919,7 +932,11 @@ func (m *Manager) ImportCookie(ctx context.Context, cookies string, id string, p
 	if err != nil {
 		return "", err
 	}
-	path, _, err := chromeauth.ImportCookies(ctx, chromeauth.CookieImportOptions{Cookies: cookies, ID: id, Output: m.Settings().AuthDir, Proxy: resolvedProxy, RequestProxy: m.importProxy(), AuthUser: authUser, Timezone: strings.TrimSpace(timezone), Chrome: chrome})
+	requestProxy := m.importProxy()
+	if m.Settings().RequireProxy && strings.TrimSpace(resolvedProxy) == "" && strings.TrimSpace(requestProxy) == "" {
+		return "", errors.New("账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连")
+	}
+	path, _, err := chromeauth.ImportCookies(ctx, chromeauth.CookieImportOptions{Cookies: cookies, ID: id, Output: m.Settings().AuthDir, Proxy: resolvedProxy, RequestProxy: requestProxy, AuthUser: authUser, Timezone: strings.TrimSpace(timezone), Chrome: chrome})
 	if err != nil {
 		return "", err
 	}
@@ -936,8 +953,19 @@ func (m *Manager) UpdateAccountCookie(ctx context.Context, id string, expectedEm
 		targetPath = previousFile.Path()
 	}
 	m.mu.Unlock()
+	requestProxy := m.importProxy()
+	if m.Settings().RequireProxy && strings.TrimSpace(requestProxy) == "" {
+		var acctProxy string
+		if previousFile != nil {
+			acctProxy = fixedProxy(previousFile.Account())
+		}
+		if strings.TrimSpace(acctProxy) == "" || acctProxy == proxypool.Direct {
+			return "", errors.New("账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连")
+		}
+		requestProxy = acctProxy
+	}
 	path, _, err := chromeauth.UpdateAccountCookies(ctx, chromeauth.CookieImportOptions{
-		Cookies: cookies, ID: id, ExpectedEmail: expectedEmail, Output: m.Settings().AuthDir, TargetPath: targetPath, RequestProxy: m.importProxy(),
+		Cookies: cookies, ID: id, ExpectedEmail: expectedEmail, Output: m.Settings().AuthDir, TargetPath: targetPath, RequestProxy: requestProxy,
 	})
 	if err != nil {
 		return "", err

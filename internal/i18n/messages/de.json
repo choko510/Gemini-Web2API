@@ -880,5 +880,8 @@
   "验证账号 %s: %w": "Konto {0} wird überprüft: {1}",
   "代理不在代理池中": "Der Proxy befindet sich nicht im Proxy-Pool",
   "cookies 不能为空": "cookies darf nicht leer sein",
-  "这份 Cookie 不属于 %s": "Dieses Cookie gehört nicht zu {0}"
+  "这份 Cookie 不属于 %s": "Dieses Cookie gehört nicht zu {0}",
+  "MODEL_MAPPING 项 %q 的思考后缀 %q 无效": "Ungültiges Denk-Suffix {1} im MODEL_MAPPING-Eintrag {0}",
+  "账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连": "Kein nutzbarer Proxy für das Konto konfiguriert; Direktverbindung durch REQUIRE_ACCOUNT_PROXY abgelehnt",
+  "时区 %q 无效: %w": "Ungültige Zeitzone {0}: {1}"
 }

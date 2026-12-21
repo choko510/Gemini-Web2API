@@ -406,6 +406,7 @@ OpenAI SDK 的 base URL 使用 `http://127.0.0.1:8007/v1`；Claude 和 Google Ge
 | `OPEN_UI` | 命令行版启动后是否用系统浏览器打开管理页（`true` 或 `false`，显式 `--open-ui` 优先） | 未设置（无启动参数时打开） |
 | `PROXY_API_KEY` | 本地 2API 访问密钥，多个 key 用逗号分隔 | 空 |
 | `PROXY` | 代理池，多个代理用逗号分隔 | 空 |
+| `REQUIRE_ACCOUNT_PROXY` | 为 `true` 时拒绝启动无可用代理的账号、访客会话及无代理验证/导入，避免用宿主 IP 直连上游 | `false` |
 | `MODEL_MAPPING` | 外部模型名到当前模型 ID 的映射 | 空 |
 | `HIDDEN_MODELS` | 不在 API 中开放的模型 ID（逗号分隔，`predefined-gems` 表示全部 Google 预置 Gem；设为空值时全部开放） | `gemini-canvas,gemini-guided-learning,predefined-gems` |
 | `ACCOUNT_COOLDOWN` | 账号失败后的冷却时间，上游频率限制从 1 分钟起连续翻倍，最长 10 分钟 | `2m` |
@@ -431,9 +432,10 @@ OpenAI SDK 的 base URL 使用 `http://127.0.0.1:8007/v1`；Claude 和 Google Ge
 | `MAX_QUOTA_SWITCHES` | 同一请求内因额度用尽或频率限制（429）切换账号的次数上限：`off` 不限、`0` 不换号或正整数 | `off` |
 | `ACCOUNT_SWITCH_INTERVAL` | 同一请求内前一个账号失败后，换到下一个账号前从上次失败起等待的最短秒数：`off` 或正整数秒 | `off` |
 
-- `MODEL_MAPPING` 的格式为 `别名:模型 ID`，多项用逗号分隔
+- `MODEL_MAPPING` 的格式为 `别名:模型 ID`（可带思考后缀，如 `(low)`/`(medium)`/`(high)`/`(none)`/`(8192)` 或 `@think=high`），多项用逗号分隔
 - 启动初始化失败的账号按 `ACCOUNT_COOLDOWN` 间隔重试
-- `ROUTING_STRATEGY` 为 `round-robin` 时从随机位置开始在账号间轮流分配；为 `fill-first` 时优先使用排在前面的空闲账号：先用上下文窗口最大的账号，窗口相同的账号按 `ACCOUNT_ORDER` 的顺序使用，未列出的账号按导入顺序排在后面
+- `ROUTING_STRATEGY` 为 `round-robin` 时从随机位置开始在账号间轮流分配；为 `fill-first` 时优先使用排在前面的空闲账号：先用上下文窗口最大的账号，窗口相同的账号按 `ACCOUNT_ORDER` 的顺序使用，未列出的账号按导入顺序排在后面；为 `least-used` 时优先使用官网用量比例最低的账号
+- 管理端账号接口（`PUT /api/accounts/:id` 与 Cookie 导入）支持按账号设置 IANA `timezone`（空值沿用本机时区；Windows 上支持 `TZ` 环境变量覆写）与 `chrome_major`
 - `API_KEY_ACCOUNTS` 未列出的 key 可用全部账号，列出的 key 只用指定账号且不使用访客会话
 - `MODEL_ACCOUNTS` 未列出的模型可用全部账号，列出的模型只在指定账号中选号，与 `API_KEY_ACCOUNTS` 同时生效；也可在管理端“模型”页的模型详情中勾选
 - `MAX_ACCOUNT_SWITCHES` 不计额度用尽与频率限制（由 `MAX_QUOTA_SWITCHES` 单独控制，默认不限）；换号次数用尽后，首个输出之前的断流与 5xx 仍在同一账号上最多重新生成 3 次

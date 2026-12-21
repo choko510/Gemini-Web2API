@@ -840,7 +840,7 @@ X-WebChannel-Content-Type:application/json+protobuf
 - **UUID**：每个账号的 `gemini.Client` 在生命周期内保持自己的客户端 UUID；生成 UUID 每次请求重新创建，同时写入会话配置消息的 `[0][0][3]` 与 `inner[59]`；两种 UUID 都是大写的 UUID v4
 - **第 19 槽耗时**：与官网页面的 TimeUsageTracker 相同，每个账号的 `gemini.Client` 从创建或上一个生成会话起累计，按 `performance.now` 的 0.1 ms 精度以毫秒浮点数计
 - **`[秒,纳秒]`**：耗时与发送时间按页面规则拆分，秒为毫秒数除以 1000 的整数部分，纳秒为余下毫秒数乘 1e6 后截去小数（按双精度浮点计算，9829.4 ms 为 `[9,829399999]`）；值为 0 的项写 `null`，末尾的 `null` 省略，耗时为 0 时为 `[]`
-- **时区名**：Windows 上由注册表 `TimeZoneKeyName` 经 CLDR `windowsZones` 对照表换算，其他系统依次取 `TZ`、`/etc/localtime` 的链接目标与 `/etc/timezone`，都读不到时为 `UTC`
+- **时区名**：若账号配置了合法的 IANA `timezone`，优先使用账号级时区；否则回退本机时区：Windows 上优先读取 `TZ` 环境变量，其次由注册表 `TimeZoneKeyName` 经 CLDR `windowsZones` 对照表换算；其他系统依次取 `TZ`、`/etc/localtime` 的链接目标与 `/etc/timezone`，都读不到时为 `UTC`
 
 batchexecute 与 ProcessFile 的查询参数按 `bl`、`f.sid`、`hl`、`_reqid`、`rt` 的顺序发送；`_reqid` 与官网页面脚本相同，为 1 加首个请求创建时本地时间的当日秒数，再加按请求创建顺序从 0 起的序号乘 `100000`，每个账号的 `gemini.Client` 一份，对应官网的一个页面。
 

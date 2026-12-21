@@ -122,7 +122,7 @@ export const settingsMessages = defineMessages({
     accountOrder: '账号顺序',
     modelAccounts: '模型可用账号',
     authStatesHint: '认证文件或目录，可添加多个',
-    modelMappingHint: '客户端用左侧的名称请求时，改用右侧的模型',
+    modelMappingHint: '客户端用左侧的名称请求时，改用右侧的模型；支持思考后缀如 (low)/(medium)/(high)/(none)/(8192) 或 @think=high',
     modelAccountsHint:
       '列出的模型只在所选账号中选号，与 API key 可用账号同时生效；未列出的模型可用全部账号，也可在模型详情中勾选',
     accountOrderHint: '拖动调整顺序。填满优先先用上下文窗口最大的账号，窗口相同时按此顺序依次使用',
@@ -299,7 +299,7 @@ export const settingsMessages = defineMessages({
     accountOrder: '帳號順序',
     modelAccounts: '模型可用帳號',
     authStatesHint: '認證檔案或目錄，可新增多個',
-    modelMappingHint: '用戶端以左側名稱請求時，改用右側的模型',
+    modelMappingHint: '用戶端以左側名稱請求時，改用右側的模型；支援思考後綴如 (low)/(medium)/(high)/(none)/(8192) 或 @think=high',
     modelAccountsHint:
       '列出的模型只在所選帳號中選用，與 API key 可用帳號同時生效；未列出的模型可用全部帳號，也可在模型詳情中勾選',
     accountOrderHint: '拖曳調整順序。填滿優先先用上下文視窗最大的帳號，視窗相同時依此順序使用',
@@ -485,7 +485,7 @@ export const settingsMessages = defineMessages({
     accountOrder: 'Account order',
     modelAccounts: 'Accounts per model',
     authStatesHint: 'Auth files or directories; add as many as you need',
-    modelMappingHint: 'Requests for the name on the left use the model on the right',
+    modelMappingHint: 'Requests for the name on the left use the model on the right. Supports thinking suffixes such as (low), (medium), (high), (none), (8192), or @think=high',
     modelAccountsHint:
       'Listed models only use the selected accounts, together with the API key account limits; other models can use every account. You can also choose accounts in the model details',
     accountOrderHint:
@@ -673,7 +673,7 @@ export const settingsMessages = defineMessages({
     accountOrder: 'アカウントの順序',
     modelAccounts: 'モデルごとのアカウント',
     authStatesHint: '認証ファイルまたはディレクトリ。複数追加できます',
-    modelMappingHint: '左側の名前でリクエストすると、右側のモデルを使います',
+    modelMappingHint: '左側の名前でリクエストすると、右側のモデルを使います。(low)/(medium)/(high)/(none)/(8192) や @think=high などの思考サフィックスも指定できます',
     modelAccountsHint:
       '一覧のモデルは選択したアカウントだけを使い、API キーの利用可能アカウントと同時に適用されます。一覧にないモデルはすべてのアカウントを使えます。モデルの詳細でも選択できます',
     accountOrderHint:
@@ -857,7 +857,7 @@ export const settingsMessages = defineMessages({
     accountOrder: '계정 순서',
     modelAccounts: '모델별 계정',
     authStatesHint: '인증 파일 또는 디렉터리이며 여러 개 추가할 수 있습니다',
-    modelMappingHint: '왼쪽 이름으로 요청하면 오른쪽 모델을 사용합니다',
+    modelMappingHint: '왼쪽 이름으로 요청하면 오른쪽 모델을 사용합니다. (low)/(medium)/(high)/(none)/(8192) 또는 @think=high 같은 사고 접미사를 지원합니다',
     modelAccountsHint:
       '목록의 모델은 선택한 계정만 사용하며 API 키 사용 가능 계정과 함께 적용됩니다. 목록에 없는 모델은 모든 계정을 사용할 수 있고, 모델 상세에서도 선택할 수 있습니다',
     accountOrderHint:
@@ -1048,7 +1048,7 @@ export const settingsMessages = defineMessages({
     accountOrder: 'Ordre des comptes',
     modelAccounts: 'Comptes par modèle',
     authStatesHint: 'Fichiers ou dossiers d’authentification ; vous pouvez en ajouter plusieurs',
-    modelMappingHint: 'Les requêtes avec le nom de gauche utilisent le modèle de droite',
+    modelMappingHint: 'Les requêtes avec le nom de gauche utilisent le modèle de droite. Prend en charge les suffixes de réflexion comme (low), (medium), (high), (none), (8192) ou @think=high',
     modelAccountsHint:
       'Les modèles listés n’utilisent que les comptes choisis, en plus des comptes autorisés par clé API ; les autres modèles peuvent utiliser tous les comptes. Vous pouvez aussi choisir les comptes dans le détail du modèle',
     accountOrderHint:
@@ -1239,7 +1239,7 @@ export const settingsMessages = defineMessages({
     accountOrder: 'Kontenreihenfolge',
     modelAccounts: 'Konten je Modell',
     authStatesHint: 'Authentifizierungsdateien oder -verzeichnisse; mehrere möglich',
-    modelMappingHint: 'Anfragen mit dem Namen links verwenden das Modell rechts',
+    modelMappingHint: 'Anfragen mit dem Namen links verwenden das Modell rechts. Unterstützt Denk-Suffixe wie (low), (medium), (high), (none), (8192) oder @think=high',
     modelAccountsHint:
       'Aufgeführte Modelle nutzen nur die gewählten Konten, zusätzlich zu den Kontogrenzen der API-Schlüssel; andere Modelle können alle Konten nutzen. Konten lassen sich auch in den Modelldetails wählen',
     accountOrderHint:

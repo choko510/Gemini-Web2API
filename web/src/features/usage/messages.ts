@@ -18,6 +18,34 @@ export function continuationModeLabel(m: (typeof usageMessages)['zh-CN'], mode?:
   }
 }
 
+export function rebuildReasonLabel(m: (typeof usageMessages)['zh-CN'], reason?: string) {
+  switch (reason) {
+    case 'session_missing':
+      return m.rebuildSessionMissing
+    case 'tool_output_mismatch':
+      return m.rebuildToolOutputMismatch
+    case 'conversation_lost':
+      return m.rebuildConversationLost
+    case 'guest_attachments':
+      return m.rebuildGuestAttachments
+    case 'context_limit':
+      return m.rebuildContextLimit
+    case 'high_demand':
+      return m.rebuildHighDemand
+    case 'output_mismatch':
+      return m.rebuildOutputMismatch
+    case 'quota':
+      return m.rebuildQuota
+    case 'retryable_failure':
+      return m.rebuildRetryableFailure
+    case '':
+    case undefined:
+      return '—'
+    default:
+      return reason
+  }
+}
+
 // usageMessages 是用量页的文案
 export const usageMessages = defineMessages({
   'zh-CN': {
@@ -25,6 +53,15 @@ export const usageMessages = defineMessages({
     continuationRateHelp: '在有续接意图的请求中，增量续接或从父轮分支的比例。不含新会话。',
     continuationMode: '续接方式',
     rebuildReason: '重建原因',
+    rebuildSessionMissing: '会话未找到',
+    rebuildToolOutputMismatch: '工具输出不匹配',
+    rebuildConversationLost: '原网页会话已失效',
+    rebuildGuestAttachments: '访客会话不支持附件',
+    rebuildContextLimit: '超出上下文窗口',
+    rebuildHighDemand: '上游高负载',
+    rebuildOutputMismatch: '输出校验不匹配',
+    rebuildQuota: '额度用尽或限流',
+    rebuildRetryableFailure: '可重试上游失败',
     sentPromptBytes: '发送的提示词字节数',
     continuationNew: '新会话',
     continuationDelta: '增量续接',
@@ -186,6 +223,15 @@ export const usageMessages = defineMessages({
     continuationRateHelp: '在有續接意圖的請求中，增量續接或從父輪分支的比例。不含新工作階段。',
     continuationMode: '續接方式',
     rebuildReason: '重建原因',
+    rebuildSessionMissing: '找不到工作階段',
+    rebuildToolOutputMismatch: '工具輸出不符',
+    rebuildConversationLost: '原網頁對話已失效',
+    rebuildGuestAttachments: '訪客對話不支援附件',
+    rebuildContextLimit: '超出上下文視窗',
+    rebuildHighDemand: '上游高負載',
+    rebuildOutputMismatch: '輸出驗證不符',
+    rebuildQuota: '額度用盡或限流',
+    rebuildRetryableFailure: '可重試的上游失敗',
     sentPromptBytes: '傳送的提示詞位元組數',
     continuationNew: '新工作階段',
     continuationDelta: '增量續接',
@@ -348,6 +394,15 @@ export const usageMessages = defineMessages({
       'Share of continuation requests that resumed directly or branched from a parent turn. New chats are excluded.',
     continuationMode: 'Continuation mode',
     rebuildReason: 'Rebuild reason',
+    rebuildSessionMissing: 'Session missing',
+    rebuildToolOutputMismatch: 'Tool output mismatch',
+    rebuildConversationLost: 'Conversation lost',
+    rebuildGuestAttachments: 'Guest attachments unsupported',
+    rebuildContextLimit: 'Context limit exceeded',
+    rebuildHighDemand: 'High demand',
+    rebuildOutputMismatch: 'Output mismatch',
+    rebuildQuota: 'Quota or rate limit',
+    rebuildRetryableFailure: 'Retryable upstream failure',
     sentPromptBytes: 'Sent prompt bytes',
     continuationNew: 'New chat',
     continuationDelta: 'Direct continuation',
@@ -514,6 +569,15 @@ export const usageMessages = defineMessages({
       '継続リクエストのうち、直接継続または親ターンから分岐した割合。新規チャットは含みません。',
     continuationMode: '継続方式',
     rebuildReason: '再構築の理由',
+    rebuildSessionMissing: 'セッションが見つかりません',
+    rebuildToolOutputMismatch: 'ツール出力が不一致',
+    rebuildConversationLost: '元の会話が無効になりました',
+    rebuildGuestAttachments: 'ゲスト会話では添付非対応',
+    rebuildContextLimit: 'コンテキスト上限を超過',
+    rebuildHighDemand: '上流が高負荷',
+    rebuildOutputMismatch: '出力チェック不一致',
+    rebuildQuota: 'クォータ超過・レート制限',
+    rebuildRetryableFailure: '再試行可能な上流エラー',
     sentPromptBytes: '送信プロンプトのバイト数',
     continuationNew: '新規チャット',
     continuationDelta: '直接継続',
@@ -681,6 +745,15 @@ export const usageMessages = defineMessages({
       '이어가기 요청 중 바로 이어가거나 이전 턴에서 분기한 비율입니다. 새 대화는 제외합니다.',
     continuationMode: '이어가기 방식',
     rebuildReason: '재구성 이유',
+    rebuildSessionMissing: '세션을 찾을 수 없음',
+    rebuildToolOutputMismatch: '도구 출력 불일치',
+    rebuildConversationLost: '원본 대화가 만료됨',
+    rebuildGuestAttachments: '게스트 세션 첨부 미지원',
+    rebuildContextLimit: '컨텍스트 한도 초과',
+    rebuildHighDemand: '업스트림 과부하',
+    rebuildOutputMismatch: '출력 검증 불일치',
+    rebuildQuota: '할당량 소진 또는 요청 제한',
+    rebuildRetryableFailure: '재시도 가능한 업스트림 오류',
     sentPromptBytes: '전송한 프롬프트 바이트',
     continuationNew: '새 대화',
     continuationDelta: '바로 이어가기',
@@ -845,6 +918,15 @@ export const usageMessages = defineMessages({
       'Part des demandes de reprise poursuivies directement ou depuis un tour parent. Les nouvelles conversations sont exclues.',
     continuationMode: 'Mode de reprise',
     rebuildReason: 'Motif de reconstruction',
+    rebuildSessionMissing: 'Session introuvable',
+    rebuildToolOutputMismatch: 'Sortie d’outil incohérente',
+    rebuildConversationLost: 'Conversation perdue',
+    rebuildGuestAttachments: 'Pièces jointes non prises en charge (invité)',
+    rebuildContextLimit: 'Limite de contexte dépassée',
+    rebuildHighDemand: 'Forte demande',
+    rebuildOutputMismatch: 'Sortie incohérente',
+    rebuildQuota: 'Quota ou limite de débit',
+    rebuildRetryableFailure: 'Échec amont récupérable',
     sentPromptBytes: 'Octets de prompt envoyés',
     continuationNew: 'Nouvelle conversation',
     continuationDelta: 'Reprise directe',
@@ -1017,6 +1099,15 @@ export const usageMessages = defineMessages({
       'Anteil der Fortsetzungsanfragen, die direkt oder ab einem früheren Gesprächsschritt fortgesetzt wurden. Neue Chats zählen nicht.',
     continuationMode: 'Fortsetzungsmodus',
     rebuildReason: 'Grund für den Neuaufbau',
+    rebuildSessionMissing: 'Sitzung nicht gefunden',
+    rebuildToolOutputMismatch: 'Werkzeugausgabe stimmt nicht überein',
+    rebuildConversationLost: 'Konversation verloren',
+    rebuildGuestAttachments: 'Anhänge in Gastsitzung nicht unterstützt',
+    rebuildContextLimit: 'Kontextlimit überschritten',
+    rebuildHighDemand: 'Hohe Auslastung',
+    rebuildOutputMismatch: 'Ausgabe stimmt nicht überein',
+    rebuildQuota: 'Kontingent oder Ratenlimit',
+    rebuildRetryableFailure: 'Wiederholbarer Upstream-Fehler',
     sentPromptBytes: 'Gesendete Prompt-Bytes',
     continuationNew: 'Neuer Chat',
     continuationDelta: 'Direkte Fortsetzung',

@@ -406,6 +406,7 @@ Use `http://127.0.0.1:8007/v1` as the OpenAI SDK base URL. Claude and Google Gen
 | `OPEN_UI` | Open the console in the browser after CLI startup (`true` or `false`; explicit `--open-ui` takes precedence) | unset (opens when started without arguments) |
 | `PROXY_API_KEY` | Local 2API access keys, comma-separated | empty |
 | `PROXY` | Proxy pool, comma-separated | empty |
+| `REQUIRE_ACCOUNT_PROXY` | When `true`, refuses to start accounts or guest sessions without a proxy and blocks proxyless verification/import to avoid direct host-IP connections | `false` |
 | `MODEL_MAPPING` | External model name to current model ID mapping | empty |
 | `HIDDEN_MODELS` | Model IDs hidden from the API, comma-separated (`predefined-gems` hides all Google pre-made Gems; set empty to expose all models) | `gemini-canvas,gemini-guided-learning,predefined-gems` |
 | `ACCOUNT_COOLDOWN` | Cooldown after an upstream account failure; upstream rate limits start at 1 minute and double on repeats, up to 10 minutes | `2m` |
@@ -431,9 +432,10 @@ Use `http://127.0.0.1:8007/v1` as the OpenAI SDK base URL. Claude and Google Gen
 | `MAX_QUOTA_SWITCHES` | Maximum account switches on quota exhaustion or rate limits (429) within one request: `off` for unlimited, `0` to disable switching, or a positive integer | `off` |
 | `ACCOUNT_SWITCH_INTERVAL` | Minimum wait in seconds from a failed attempt before switching to the next account within one request: `off` or positive integer seconds | `off` |
 
-- `MODEL_MAPPING` takes comma-separated `alias:model-id` pairs
+- `MODEL_MAPPING` takes comma-separated `alias:model-id` pairs (optional thinking suffixes such as `(low)`, `(medium)`, `(high)`, `(none)`, `(8192)`, or `@think=high`)
 - Accounts that fail startup initialization retry at the `ACCOUNT_COOLDOWN` interval
-- With `ROUTING_STRATEGY=round-robin`, requests rotate across accounts starting from a random position; with `fill-first`, the first idle account is preferred: accounts with the largest context window come first, accounts with the same window follow the `ACCOUNT_ORDER` order, and unlisted accounts follow in import order
+- With `ROUTING_STRATEGY=round-robin`, requests rotate across accounts starting from a random position; with `fill-first`, the first idle account is preferred: accounts with the largest context window come first, accounts with the same window follow the `ACCOUNT_ORDER` order, and unlisted accounts follow in import order; with `least-used`, the account with the lowest reported quota usage ratio is preferred
+- The admin accounts API (`PUT /api/accounts/:id` and cookie import) supports per-account IANA `timezone` (falls back to host timezone when empty; honors `TZ` on Windows) and `chrome_major` pinning
 - Keys missing from `API_KEY_ACCOUNTS` can use every account; listed keys use only their accounts and never the guest session
 - Models missing from `MODEL_ACCOUNTS` can use every account; listed models pick only from their accounts, together with `API_KEY_ACCOUNTS`. The model details on the console's Models page can also set these accounts
 - `MAX_ACCOUNT_SWITCHES` does not count usage limits or rate limits (controlled separately by `MAX_QUOTA_SWITCHES`, unlimited by default); once the switches are used up, dropped streams and 5xx errors before the first output are still regenerated on the same account up to 3 times

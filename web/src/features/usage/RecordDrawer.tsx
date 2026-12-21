@@ -10,7 +10,7 @@ import {
 } from '@/features/requests/RequestParts'
 import { RequestStateBadge } from '@/features/requests/RequestStateBadge'
 import { useUsageFormat } from '@/features/usage/format'
-import { continuationModeLabel, usageMessages } from '@/features/usage/messages'
+import { continuationModeLabel, rebuildReasonLabel, usageMessages } from '@/features/usage/messages'
 import { latencyTone } from '@/features/usage/model'
 import type { UsageRecord } from '@/features/usage/types'
 import { serverText, useMessages } from '@/lib/i18n'
@@ -45,7 +45,7 @@ export function RecordDrawer({
       value: continuationModeLabel(m, record.continuation_mode),
     },
     ...(record.rebuild_reason
-      ? [{ label: m.rebuildReason, value: serverText(record.rebuild_reason) }]
+      ? [{ label: m.rebuildReason, value: rebuildReasonLabel(m, record.rebuild_reason) }]
       : []),
     {
       label: m.sentPromptBytes,

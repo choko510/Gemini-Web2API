@@ -356,10 +356,14 @@ export function SettingsPage() {
   const accountLabel = useAccountLabel()
   const models = useModels().data?.models ?? []
   const catalog = models.map((model) => model.id)
-  const mappingCatalog = models.flatMap((model) => [
-    model.id,
-    ...(model.alias_of ? [] : model.thinking_levels.map((level) => `${model.id}(${level})`)),
-  ])
+  const mappingCatalog = [
+    ...new Set(
+      models.flatMap((model) => [
+        model.id,
+        ...(model.alias_of ? [] : model.thinking_levels.map((level) => `${model.id}(${level})`)),
+      ]),
+    ),
+  ]
   const [edited, setEdited] = useState<ServiceConfig | null>(null)
   const [password, setPassword] = useState('')
   const [browsing, setBrowsing] = useState<{ start: string; replace: (path: string) => void }>()
@@ -501,11 +505,7 @@ export function SettingsPage() {
       }}
     />
   )
-  const modelSelect = (
-    current: string,
-    onChange: (next: string) => void,
-    choices: string[] = catalog,
-  ) => (
+  const modelSelect = (current: string, onChange: (next: string) => void) => (
     <Select
       label={m.chooseModel}
       size="sm"
@@ -516,7 +516,7 @@ export function SettingsPage() {
       }}
       options={[
         ...(current ? [] : [{ value: '__none', label: m.chooseModel }]),
-        ...[...new Set([...(current ? [current] : []), ...choices])].map((id) => ({
+        ...[...new Set([...(current ? [current] : []), ...catalog])].map((id) => ({
           value: id,
           label: id,
         })),
@@ -744,7 +744,25 @@ export function SettingsPage() {
                   }}
                 />
               )}
-              right={(current, onChange) => modelSelect(current, onChange, mappingCatalog)}
+              right={(current, onChange) => (
+                <>
+                  <Input
+                    value={current}
+                    list="model-mapping-options"
+                    placeholder="gemini-helium(high)"
+                    aria-label={m.chooseModel}
+                    className="font-mono"
+                    onChange={(event) => {
+                      onChange(event.target.value)
+                    }}
+                  />
+                  <datalist id="model-mapping-options">
+                    {mappingCatalog.map((id) => (
+                      <option key={id} value={id} />
+                    ))}
+                  </datalist>
+                </>
+              )}
               onChange={(next) => {
                 set('model_mapping', next)
               }}

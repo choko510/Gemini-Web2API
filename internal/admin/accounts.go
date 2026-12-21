@@ -194,6 +194,7 @@ func (h *handler) exportAccountState(c *gin.Context) {
 		writeError(c, http.StatusNotFound, "account_not_found", logging.SanitizeError(err.Error()))
 		return
 	}
+	c.Header("Cache-Control", "no-store")
 	c.Data(http.StatusOK, "application/json; charset=utf-8", data)
 }
 

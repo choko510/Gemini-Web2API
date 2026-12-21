@@ -880,5 +880,8 @@
   "验证账号 %s: %w": "Validating account {0}: {1}",
   "代理不在代理池中": "Proxy is not in the proxy pool",
   "cookies 不能为空": "cookies cannot be empty",
-  "这份 Cookie 不属于 %s": "This cookie does not belong to {0}"
+  "这份 Cookie 不属于 %s": "This cookie does not belong to {0}",
+  "MODEL_MAPPING 项 %q 的思考后缀 %q 无效": "Invalid reasoning suffix {1} in MODEL_MAPPING entry {0}",
+  "账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连": "Account has no usable proxy; direct connection refused by REQUIRE_ACCOUNT_PROXY",
+  "时区 %q 无效: %w": "Invalid timezone {0}: {1}"
 }

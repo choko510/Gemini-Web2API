@@ -880,5 +880,8 @@
   "验证账号 %s: %w": "Vérification du compte {0} : {1}",
   "代理不在代理池中": "Le proxy ne fait pas partie du pool de proxys",
   "cookies 不能为空": "cookies ne peut pas être vide",
-  "这份 Cookie 不属于 %s": "Ce cookie n’appartient pas à {0}"
+  "这份 Cookie 不属于 %s": "Ce cookie n’appartient pas à {0}",
+  "MODEL_MAPPING 项 %q 的思考后缀 %q 无效": "Suffixe de réflexion {1} invalide dans l'entrée MODEL_MAPPING {0}",
+  "账号未配置可用代理，已按 REQUIRE_ACCOUNT_PROXY 拒绝直连": "Aucun proxy utilisable configuré pour ce compte ; connexion directe refusée par REQUIRE_ACCOUNT_PROXY",
+  "时区 %q 无效: %w": "Fuseau horaire {0} invalide : {1}"
 }
